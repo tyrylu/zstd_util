@@ -2,14 +2,13 @@
 use crate::Result;
 use log::trace;
 use std::time::Instant;
-use zstd_safe::{CCtx, CDict, CParameter, DCtx};
+use zstd_safe::{CCtx, CParameter, DCtx};
 
 /// The ZSTD compression/decompression context.
 ///
 /// It allows to perform compression and decompression given a compression level and optionally a dictionary.
 pub struct ZstdContext<'a> {
     compression_context: CCtx<'a>,
-    _compression_dict: Option<CDict<'a>>,
     decompression_context: DCtx<'a>,
 }
 
@@ -18,27 +17,17 @@ impl<'a> ZstdContext<'a> {
     pub fn new(compression_level: i32, dictionary: Option<&[u8]>) -> Self {
         let mut cctx = CCtx::create();
         let mut dctx = DCtx::create();
-        let cdict = match dictionary {
-            Some(dict_data) => {
-                let dict = CDict::create(dict_data, compression_level);
-                cctx.ref_cdict(&dict)
-                    .expect("Failed to associate compression dictionary");
-                Some(dict)
-            }
-            None => {
-                cctx.set_parameter(CParameter::CompressionLevel(compression_level))
-                    .expect("Failed to se the compression level");
-                None
-            }
-        };
+        cctx.set_parameter(CParameter::CompressionLevel(compression_level))
+            .expect("Failed to set the compression level");
         if let Some(dict_data) = dictionary {
+            cctx.load_dictionary(dict_data)
+                .expect("Failed to associate compression dictionary");
             dctx.load_dictionary(dict_data)
                 .expect("Failed to associate decompression dictionary");
         }
         Self {
             compression_context: cctx,
             decompression_context: dctx,
-            _compression_dict: cdict,
         }
     }
 
