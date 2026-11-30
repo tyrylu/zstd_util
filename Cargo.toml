@@ -15,4 +15,4 @@ zstd-safe = "8.3.0"
 thiserror = "2.0.17"
 
 [dev-dependencies]
-env_logger = "0.8"
+env_logger = "0.11"
